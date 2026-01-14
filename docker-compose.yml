@@ -1,67 +1,29 @@
+version: '3.8'
+
 services:
-  # --- Servicio de Base de Datos (MariaDB) ---
-  mariadb:
+  # Base de datos principal
+  sigfa-db:
     image: mariadb:10.11
     container_name: sigfa_db
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: sigfa
+      MYSQL_USER: sigfa_user
+      MYSQL_PASSWORD: sigfa_password
     ports:
       - "3306:3306"
     volumes:
-      - mariadb_data:/var/lib/mysql
+      - sigfa_db_data:/var/lib/mysql
 
-  # --- Gestor Visual de BD (phpMyAdmin) ---
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    container_name: sigfa_pma
-    environment:
-      PMA_HOST: mariadb
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+  # Interfaz web para ver la base de datos (muy útil en desarrollo)
+  adminer:
+    image: adminer
+    restart: always
     ports:
-      - "8080:80"
+      - "8080:8080"
     depends_on:
-      - mariadb
-
-  # --- Backend (NestJS) ---
-  server:
-    build:
-      context: ./server
-      dockerfile: Dockerfile
-    container_name: sigfa_server
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./server:/app
-      - /app/node_modules
-    environment:
-      DATABASE_HOST: mariadb
-      DATABASE_USER: ${DB_USER}
-      DATABASE_PASSWORD: ${DB_PASSWORD}
-      DATABASE_NAME: ${DB_NAME}
-    depends_on:
-      - mariadb
-    command: npm run start:dev
-
-  # --- Frontend (React + Vite) ---
-  client:
-    build:
-      context: ./client
-      dockerfile: Dockerfile
-    container_name: sigfa_client
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./client:/app
-      - /app/node_modules
-    environment:
-      - CHOKIDAR_USEPOLLING=true # Necesario para Windows/Docker
-    depends_on:
-      - server
-    command: npm run dev -- --host
+      - sigfa-db
 
 volumes:
-  mariadb_data:
+  sigfa_db_data:
